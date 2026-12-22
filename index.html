@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bonito Snag Analyst Workspace</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (xlsx) for Excel/CSV Import & Export -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    /* Custom subtle scrollbars for the data grid */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .cell-input {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 4px 6px;
+      width: 100%;
+      font-size: 0.78rem;
+      transition: all 0.15s ease;
+    }
+    .cell-input:hover { background: #f8fafc; border-color: #e2e8f0; }
+    .cell-input:focus {
+      outline: none;
+      background: #ffffff;
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.12);
+    }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .mic-recording {
+      animation: pulse-ring 1.5s infinite;
+      background-color: #ef4444 !important;
+      color: #ffffff !important;
+      border-color: #ef4444 !important;
+    }
+    .step-active {
+      border-color: #4f46e5 !important;
+      background-color: #eef2ff !important;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          B
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">Bonito Snag Analyst Workspace</h1>
+          <p class="text-[11px] text-slate-500">SOP BD_QA_SWF_01 &bull; Fast Daily Tracker &bull; Auto-Saved Locally</p>
+        </div>
+      </div>
+
+      <!-- Primary Toolbar Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="https://pulse.bonito.in/snag-dashboard" target="_blank" rel="noopener"
+          class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition shadow-sm"
+          title="Open Bonito Pulse Snag Dashboard">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+          </svg>
+          Pulse
+        </a>
+
+        <a href="https://erpnext.bonito.in/desk/manufacturing/bom/view/list" target="_blank" rel="noopener"
+          class="inline-flex items-center gap-1.5 px-2.5 py-2 text-xs font-semibold rounded-lg border border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100 transition shadow-sm"
+          title="Open ERPNext BOM List">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+          </svg>
+          ERP BOM
+        </a>
+
+        <button id="btn-voice-toolbar" type="button" onclick="toggleVoiceDictation('toolbar')"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition shadow-sm"
+          title="Click to dictate remarks into the currently selected row">
+          <svg class="w-4 h-4 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>
+          </svg>
+          <span id="mic-toolbar-label">Dictate Remarks</span>
+        </button>
+
+        <label class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition shadow-sm cursor-pointer">
+          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+          </svg>
+          Import Pulse/ERP
+          <input id="import-excel-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleImportExcel(event)" />
+        </label>
+
+        <label class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition shadow-sm cursor-pointer"
+          title="Upload BOM export to auto-match Project ID + ERP Code and tag IN_BOM / MISSING_IN_BOM">
+          <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          Import BOM Export
+          <input id="import-bom-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleImportBOM(event)" />
+        </label>
+
+        <button type="button" onclick="exportToExcel()"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          Export to Excel
+        </button>
+
+        <button type="button" onclick="openGuidedModal()"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+          </svg>
+          Add / Update Snag
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Voice Transcript Banner (hidden when idle) -->
+  <div id="voice-banner" class="hidden bg-rose-50 border-b border-rose-200 px-4 py-2 text-xs text-rose-800">
+    <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+        <span class="font-semibold">Listening:</span>
+        <span id="voice-live-text" class="italic text-rose-700">Speak now...</span>
+      </div>
+      <button type="button" onclick="stopVoiceDictation()" class="px-2.5 py-1 rounded bg-rose-600 text-white font-semibold hover:bg-rose-700">
+        Stop
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-4 flex-1 flex flex-col gap-4">
+
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wide">Total Snags</p>
+        <p id="kpi-total" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-medium text-emerald-600 uppercase tracking-wide">Approved</p>
+        <p id="kpi-approved" class="text-2xl font-bold text-emerald-700 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-medium text-rose-600 uppercase tracking-wide">Rejected</p>
+        <p id="kpi-rejected" class="text-2xl font-bold text-rose-700 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-medium text-amber-600 uppercase tracking-wide">Pending</p>
+        <p id="kpi-pending" class="text-2xl font-bold text-amber-700 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-medium text-red-600 uppercase tracking-wide">TAT Breached</p>
+        <p id="kpi-breached" class="text-2xl font-bold text-red-700 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+        <p class="text-[11px] font-medium text-purple-600 uppercase tracking-wide">GWG Mail Pending</p>
+        <p id="kpi-gwg" class="text-2xl font-bold text-purple-700 mt-1">0</p>
+      </div>
+    </section>
+
+    <!-- Filter Bar & Search -->
+    <section class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-1.5" id="filter-pills">
+        <button data-filter="ALL" class="filter-btn px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white transition">All</button>
+        <button data-filter="Approved" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Approved</button>
+        <button data-filter="Rejected" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Rejected</button>
+        <button data-filter="Pending" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Pending</button>
+        <button data-filter="TAT_BREACHED" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-lg bg-red-50 text-red-700 hover:bg-red-100 transition">TAT Breached</button>
+        <button data-filter="GWG_PENDING" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-lg bg-purple-50 text-purple-700 hover:bg-purple-100 transition">GWG Mail Pending</button>
+        <button data-filter="MISSING_BOM" class="filter-btn px-2.5 py-1.5 text-xs font-medium rounded-lg bg-amber-50 text-amber-800 hover:bg-amber-100 transition">Missing in BOM</button>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+          </svg>
+          <input id="search-input" type="text" placeholder="Search Project ID / Snag No..."
+            oninput="renderTable()"
+            class="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-brand-500 w-56 sm:w-64" />
+        </div>
+        <button type="button" onclick="confirmResetSampleData()"
+          class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
+          Reset / Load Sample Data
+        </button>
+      </div>
+    </section>
+
+    <!-- Drag & Drop Excel Hint + Table Container -->
+    <section id="drop-zone" class="bg-white rounded-xl border border-slate-200 shadow-sm flex-1 flex flex-col overflow-hidden transition-colors">
+      <div class="px-4 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
+        <div>
+          <span class="font-semibold text-slate-700">Interactive Tracker Grid</span> &bull; Click any cell to edit inline &bull; Selected row:
+          <span id="selected-row-label" class="font-semibold text-brand-600">None</span>
+        </div>
+        <div class="hidden sm:block">Tip: Drag & drop an Excel/CSV file anywhere onto this table to import.</div>
+      </div>
+
+      <div class="overflow-x-auto flex-1">
+        <table class="w-full text-left border-collapse min-w-[1650px]">
+          <thead class="bg-slate-100 text-[11px] font-semibold text-slate-600 uppercase tracking-wider sticky top-0 z-10 border-b border-slate-200">
+            <tr>
+              <th class="py-2.5 px-2 w-8 text-center">#</th>
+              <th class="py-2.5 px-2 w-28">Project ID</th>
+              <th class="py-2.5 px-2 w-24">Snag No.</th>
+              <th class="py-2.5 px-2 w-20 text-center" title="Total materials/items raised under this Snag No.">Mat. Count</th>
+              <th class="py-2.5 px-2 w-32">Dispatch Date</th>
+              <th class="py-2.5 px-2 w-32">Snag Raised Date</th>
+              <th class="py-2.5 px-2 w-32 text-center">TAT Status</th>
+              <th class="py-2.5 px-2 w-28">ERP Code</th>
+              <th class="py-2.5 px-2 w-16 text-right">Qty</th>
+              <th class="py-2.5 px-2 w-24 text-right">Amount (₹)</th>
+              <th class="py-2.5 px-2 w-32">BOM Status</th>
+              <th class="py-2.5 px-2 w-40">Error Category</th>
+              <th class="py-2.5 px-2 w-40">Error Reason</th>
+              <th class="py-2.5 px-2 w-28">Approval</th>
+              <th class="py-2.5 px-2 w-24">GWG Mail</th>
+              <th class="py-2.5 px-2 w-24">Vendor Mail</th>
+              <th class="py-2.5 px-2 w-36">Pending Status</th>
+              <th class="py-2.5 px-2 w-24">Doc Link</th>
+              <th class="py-2.5 px-2 w-64">Remarks</th>
+              <th class="py-2.5 px-2 w-20 text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tracker-tbody" class="divide-y divide-slate-100 text-xs">
+            <!-- Rows injected via JavaScript -->
+          </tbody>
+        </table>
+      </div>
+      <div id="empty-state" class="hidden py-12 text-center text-slate-500 text-sm">
+        No snag rows match your current filter. Click <strong>+ Add / Update Snag</strong> or import an Excel file.
+      </div>
+    </section>
+  </main>
+
+  <!-- Guided Entry Modal ("Add / Update Snag") -->
+  <div id="guided-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 id="modal-title" class="text-base font-bold text-slate-900">Guided Snag Entry</h2>
+          <p class="text-[11px] text-slate-500">Enter Project Date / Snag Raised Date first — follow the numbered steps to avoid missing any SOP check.</p>
+        </div>
+        <button type="button" onclick="closeGuidedModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <form id="guided-form" onsubmit="saveGuidedForm(event)" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="f-id" />
+
+        <!-- Step 1–5: Dates & Auto-TAT Trigger -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-3.5 rounded-xl bg-brand-50/50 border border-brand-100">
+          <div class="col-span-full flex items-center justify-between mb-1">
+            <span class="text-xs font-bold text-brand-700 uppercase tracking-wide">Step 1–5: Project Identification &amp; Date Trigger</span>
+            <div id="modal-tat-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">TAT: Enter Dates</div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">1. Project ID *</label>
+            <input id="f-projectId" type="text" required placeholder="e.g., BNT-45821"
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">2. Snag Number *</label>
+            <input id="f-snagNo" type="text" required placeholder="e.g., SNG-1042"
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">3. Section Dispatch Date</label>
+            <input id="f-dispatchDate" type="date" onchange="updateModalTAT()"
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">4. Snag Raised Date *</label>
+            <input id="f-raisedDate" type="date" required onchange="updateModalTAT()"
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Step 6–7: Material & BOM Check -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="col-span-full text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">Step 6–7: Item Details &amp; ERP BOM Check</div>
+
+          <div class="sm:col-span-2 lg:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Item / Snag Description</label>
+            <input id="f-description" type="text" placeholder="e.g., Soft-close channel 500mm damaged"
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">ERP Code</label>
+            <input id="f-erpCode" type="text" placeholder="e.g., HW-SC-500"
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Qty</label>
+            <input id="f-qty" type="number" min="1" value="1"
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Amount (₹)</label>
+            <input id="f-amount" type="number" min="0" step="0.01" placeholder="0"
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">7. BOM Check Status</label>
+            <select id="f-bomStatus" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none">
+              <option value="IN_BOM">IN_BOM</option>
+              <option value="MISSING_IN_BOM">MISSING_IN_BOM</option>
+              <option value="3DQA_REQ">3DQA_REQ</option>
+              <option value="ODP_AUTO">ODP_AUTO</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Step 8–10: Categorization & Approval -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="col-span-full text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">Step 8–10: Error Classification &amp; Approvals</div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">8. Error Category</label>
+            <select id="f-errorCategory" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">9. Error Reason</label>
+            <select id="f-errorReason" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">10. Approval Status</label>
+            <select id="f-approvalStatus" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none">
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="flex flex-col justify-end gap-1.5 pb-1">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input id="f-pulseApproved" type="checkbox" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+              Approved in Bonito Pulse
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input id="f-erpApproved" type="checkbox" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500" />
+              Approved in ERP
+            </label>
+          </div>
+        </div>
+
+        <!-- Step 11–12: Outlook Proof & Pending Items -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="col-span-full text-xs font-bold text-slate-700 uppercase tracking-wide mb-1">Step 11–12: Outlook Mail Proof &amp; Pending Tracker</div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">11a. GWG Approval Mail?</label>
+            <select id="f-gwgMail" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none">
+              <option value="N/A">N/A</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">11b. Vendor/Carpenter Mail?</label>
+            <select id="f-vendorMail" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none">
+              <option value="N/A">N/A</option>
+              <option value="Yes">Yes</option>
+              <option value="No">No</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">12. Anything Pending?</label>
+            <select id="f-pendingStatus" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Doc / Folder Link (2D/BOQ)</label>
+            <input id="f-docLink" type="url" placeholder="https://..."
+              class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Step 13: Remarks with Auto-Draft & Voice-to-Text -->
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <label class="text-xs font-bold text-slate-700 uppercase tracking-wide">Step 13: Remarks</label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="autoDraftRemarks()"
+                class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-brand-100 text-brand-700 hover:bg-brand-200 transition">
+                Auto-Draft Remarks
+              </button>
+              <button id="btn-voice-modal" type="button" onclick="toggleVoiceDictation('modal')"
+                class="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-md border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">
+                <svg class="w-3.5 h-3.5 text-rose-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>
+                </svg>
+                <span id="mic-modal-label">Voice-to-Text</span>
+              </button>
+            </div>
+          </div>
+          <textarea id="f-remarks" rows="3" placeholder="Add verification remarks, approval details, or pending follow-ups..."
+            class="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:border-brand-500 focus:outline-none"></textarea>
+        </div>
+
+        <!-- Modal Footer -->
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeGuidedModal()"
+            class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+            Cancel
+          </button>
+          <button type="submit"
+            class="px-5 py-2 text-xs font-semibold rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm">
+            Save Snag Row
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Replaces confirm()) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl border border-slate-200 max-w-sm w-full p-5">
+      <h3 class="text-sm font-bold text-slate-900">Reset to Sample Data?</h3>
+      <p class="text-xs text-slate-600 mt-1.5">This will replace your current local tracker rows with the 5 realistic Bonito sample snag rows.</p>
+      <div class="flex justify-end gap-2 mt-4">
+        <button type="button" onclick="closeConfirmModal()" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button type="button" onclick="executeResetSampleData()" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 text-white hover:bg-rose-700">Reset Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg transition-opacity duration-200"></div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & CONFIGURATION
+    // =========================================================================
+    const STORAGE_KEY = 'bonito_snag_tracker_v1';
+
+    const BOM_STATUSES = ['IN_BOM', 'MISSING_IN_BOM', '3DQA_REQ', 'ODP_AUTO'];
+    const ERROR_CATEGORIES = [
+      'Factory Issue',
+      'Material Shortage',
+      'Designer Error',
+      '3D QC',
+      'Vendor/Carpenter Damage',
+      'ODP System Error',
+      'Service/Hardware',
+      'Goodwill Gesture'
+    ];
+    const ERROR_REASONS = [
+      'Wrong dimension / cutlist mismatch',
+      'Hardware damaged in transit',
+      'Missing in original dispatch',
+      'Site carpenter mishandling',
+      '3D drawing revision missed',
+      'Soft-close / hinge defect',
+      'Edge banding / finish issue',
+      'Goodwill replacement approved',
+      'ODP code mapping error',
+      'Other'
+    ];
+    const APPROVAL_STATUSES = ['Pending', 'Approved', 'Rejected'];
+    const YES_NO_NA = ['N/A', 'Yes', 'No'];
+    const PENDING_STATUSES = [
+      'None',
+      'WAIT_MAIL_GWG',
+      'WAIT_MAIL_VENDOR',
+      'WAIT_CALL_PM',
+      'HOLD_3DQA',
+      'WAIT_ERP_BOM'
+    ];
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    let rows = [];
+    let currentFilter = 'ALL';
+    let selectedRowId = null;
+    let isListening = false;
+    let recognition = null;
+    let voiceTarget = null;
+
+    function daysAgoISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() - days);
+      return d.toISOString().split('T')[0];
+    }
+
+    function getSampleData() {
+      return [
+        {
+          id: 'sample-1',
+          projectId: 'BNT-45821',
+          snagNo: 'SNG-1042',
+          dispatchDate: daysAgoISO(7),
+          raisedDate: daysAgoISO(3),
+          description: 'Soft-close tandem channel 500mm damaged',
+          erpCode: 'HW-SC-500',
+          qty: 2,
+          amount: 2450,
+          bomStatus: 'IN_BOM',
+          errorCategory: 'Service/Hardware',
+          errorReason: 'Hardware damaged in transit',
+          approvalStatus: 'Pending',
+          pulseApproved: false,
+          erpApproved: false,
+          gwgMail: 'N/A',
+          vendorMail: 'No',
+          pendingStatus: 'WAIT_MAIL_VENDOR',
+          docLink: 'https://pulse.bonito.in/snag-dashboard',
+          remarks: 'Awaiting vendor/carpenter damage email proof on Outlook.'
+        },
+        {
+          id: 'sample-2',
+          projectId: 'BNT-45821',
+          snagNo: 'SNG-1042',
+          dispatchDate: daysAgoISO(7),
+          raisedDate: daysAgoISO(3),
+          description: 'Concealed hinge 110° full overlay',
+          erpCode: 'HW-HNG-110',
+          qty: 4,
+          amount: 880,
+          bomStatus: 'IN_BOM',
+          errorCategory: 'Service/Hardware',
+          errorReason: 'Soft-close / hinge defect',
+          approvalStatus: 'Pending',
+          pulseApproved: false,
+          erpApproved: false,
+          gwgMail: 'N/A',
+          vendorMail: 'N/A',
+          pendingStatus: 'None',
+          docLink: '',
+          remarks: 'Second material item under SNG-1042.'
+        },
+        {
+          id: 'sample-3',
+          projectId: 'BNT-46109',
+          snagNo: 'SNG-1088',
+          dispatchDate: daysAgoISO(10),
+          raisedDate: daysAgoISO(1),
+          description: 'Skirting lamination peeling near sink unit',
+          erpCode: 'LAM-SK-102',
+          qty: 1,
+          amount: 3200,
+          bomStatus: 'MISSING_IN_BOM',
+          errorCategory: 'Goodwill Gesture',
+          errorReason: 'Goodwill replacement approved',
+          approvalStatus: 'Pending',
+          pulseApproved: false,
+          erpApproved: false,
+          gwgMail: 'No',
+          vendorMail: 'N/A',
+          pendingStatus: 'WAIT_MAIL_GWG',
+          docLink: '',
+          remarks: 'Waiting for Cost Manager GWG approval mail.'
+        },
+        {
+          id: 'sample-4',
+          projectId: 'BNT-45204',
+          snagNo: 'SNG-0991',
+          dispatchDate: daysAgoISO(12),
+          raisedDate: daysAgoISO(4),
+          description: 'Wardrobe loft shutter edge banding mismatch',
+          erpCode: 'PNL-WR-804',
+          qty: 1,
+          amount: 1850,
+          bomStatus: 'IN_BOM',
+          errorCategory: 'Factory Issue',
+          errorReason: 'Edge banding / finish issue',
+          approvalStatus: 'Approved',
+          pulseApproved: true,
+          erpApproved: true,
+          gwgMail: 'N/A',
+          vendorMail: 'N/A',
+          pendingStatus: 'None',
+          docLink: '',
+          remarks: 'Verified against cutlist & approved in Pulse and ERP.'
+        },
+        {
+          id: 'sample-5',
+          projectId: 'BNT-46330',
+          snagNo: 'SNG-1105',
+          dispatchDate: daysAgoISO(5),
+          raisedDate: daysAgoISO(2),
+          description: 'Extra rafter panel requested during site execution',
+          erpCode: 'PNL-RF-210',
+          qty: 2,
+          amount: 4900,
+          bomStatus: '3DQA_REQ',
+          errorCategory: 'Designer Error',
+          errorReason: '3D drawing revision missed',
+          approvalStatus: 'Rejected',
+          pulseApproved: false,
+          erpApproved: false,
+          gwgMail: 'N/A',
+          vendorMail: 'N/A',
+          pendingStatus: 'HOLD_3DQA',
+          docLink: '',
+          remarks: 'Out of scope design change during execution.'
+        }
+      ];
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+      } catch (err) {
+        console.warn('Could not save to localStorage:', err);
+      }
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        }
+      } catch (err) {
+        console.warn('Could not load from localStorage:', err);
+      }
+      return getSampleData();
+    }
+
+    function populateModalDropdowns() {
+      const catSel = document.getElementById('f-errorCategory');
+      const rsnSel = document.getElementById('f-errorReason');
+      const pndSel = document.getElementById('f-pendingStatus');
+      if (catSel) catSel.innerHTML = ERROR_CATEGORIES.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+      if (rsnSel) rsnSel.innerHTML = ERROR_REASONS.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+      if (pndSel) pndSel.innerHTML = PENDING_STATUSES.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('');
+    }
+
+    function init() {
+      rows = loadFromStorage();
+      populateModalDropdowns();
+      bindFilterButtons();
+      bindDragAndDrop();
+      renderTable();
+    }
+
+    // =========================================================================
+    // TAT CALCULATION (SOP-Aware: Dispatch Date -> Raised Date or Elapsed)
+    // =========================================================================
+    function calculateTAT(raisedDateStr, approvalStatus, dispatchDateStr) {
+      if (!raisedDateStr) {
+        return { label: 'N/A', status: 'UNKNOWN', hours: 0, badgeClass: 'bg-slate-100 text-slate-600' };
+      }
+      const raised = new Date(raisedDateStr + 'T09:00:00');
+      const now = new Date();
+      let diffMs = Math.max(0, now - raised);
+      let labelPrefix = '';
+
+      if (dispatchDateStr) {
+        const dispatch = new Date(dispatchDateStr + 'T09:00:00');
+        const gapDays = Math.round((raised - dispatch) / (1000 * 60 * 60 * 24));
+        if (!isNaN(gapDays) && gapDays >= 0) {
+          labelPrefix = `D+${gapDays}d | `;
+        }
+      }
+
+      const diffHours = Math.round(diffMs / (1000 * 60 * 60));
+      const diffDays = Math.floor(diffHours / 24);
+      const remHours = diffHours % 24;
+      const elapsedLabel = diffDays > 0 ? `${diffDays}d ${remHours}h` : `${diffHours}h`;
+
+      if (approvalStatus === 'Approved' || approvalStatus === 'Rejected') {
+        return { label: `${labelPrefix}${elapsedLabel} • OK`, status: 'OK', hours: diffHours, badgeClass: 'bg-emerald-100 text-emerald-800' };
+      }
+      if (diffHours > 48) {
+        return { label: `${labelPrefix}${elapsedLabel} • BREACHED`, status: 'BREACHED', hours: diffHours, badgeClass: 'bg-red-100 text-red-800' };
+      }
+      if (diffHours >= 24) {
+        return { label: `${labelPrefix}${elapsedLabel} • DUE_SOON`, status: 'DUE_SOON', hours: diffHours, badgeClass: 'bg-amber-100 text-amber-800' };
+      }
+      return { label: `${labelPrefix}${elapsedLabel} • OK`, status: 'OK', hours: diffHours, badgeClass: 'bg-emerald-100 text-emerald-800' };
+    }
+
+    function getSnagMaterialCounts() {
+      const counts = {};
+      rows.forEach(r => {
+        const key = `${(r.projectId || '').trim().toUpperCase()}__${(r.snagNo || '').trim().toUpperCase()}`;
+        counts[key] = (counts[key] || 0) + 1;
+      });
+      return counts;
+    }
+
+    // =========================================================================
+    // RENDERING: KPIs & TABLE
+    // =========================================================================
+    function updateKPIs() {
+      const total = rows.length;
+      const approved = rows.filter(r => r.approvalStatus === 'Approved').length;
+      const rejected = rows.filter(r => r.approvalStatus === 'Rejected').length;
+      const pending = rows.filter(r => r.approvalStatus === 'Pending').length;
+      const breached = rows.filter(r => calculateTAT(r.raisedDate, r.approvalStatus, r.dispatchDate).status === 'BREACHED').length;
+      const gwgPending = rows.filter(r => r.gwgMail === 'No' || r.pendingStatus === 'WAIT_MAIL_GWG').length;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-approved').textContent = approved;
+      document.getElementById('kpi-rejected').textContent = rejected;
+      document.getElementById('kpi-pending').textContent = pending;
+      document.getElementById('kpi-breached').textContent = breached;
+      document.getElementById('kpi-gwg').textContent = gwgPending;
+    }
+
+    function getFilteredRows() {
+      const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      return rows.filter(r => {
+        if (q) {
+          const matchProj = (r.projectId || '').toLowerCase().includes(q);
+          const matchSnag = (r.snagNo || '').toLowerCase().includes(q);
+          const matchErp = (r.erpCode || '').toLowerCase().includes(q);
+          if (!matchProj && !matchSnag && !matchErp) return false;
+        }
+        switch (currentFilter) {
+          case 'Approved': return r.approvalStatus === 'Approved';
+          case 'Rejected': return r.approvalStatus === 'Rejected';
+          case 'Pending': return r.approvalStatus === 'Pending';
+          case 'TAT_BREACHED': return calculateTAT(r.raisedDate, r.approvalStatus, r.dispatchDate).status === 'BREACHED';
+          case 'GWG_PENDING': return r.gwgMail === 'No' || r.pendingStatus === 'WAIT_MAIL_GWG';
+          case 'MISSING_BOM': return r.bomStatus === 'MISSING_IN_BOM';
+          default: return true;
+        }
+      });
+    }
+
+    function renderTable() {
+      updateKPIs();
+      const tbody = document.getElementById('tracker-tbody');
+      const empty = document.getElementById('empty-state');
+      const filtered = getFilteredRows();
+      const snagCounts = getSnagMaterialCounts();
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      tbody.innerHTML = filtered.map((r, idx) => {
+        const tat = calculateTAT(r.raisedDate, r.approvalStatus, r.dispatchDate);
+        const countKey = `${(r.projectId || '').trim().toUpperCase()}__${(r.snagNo || '').trim().toUpperCase()}`;
+        const matCount = snagCounts[countKey] || 1;
+        const matBadgeClass = matCount > 1
+          ? 'bg-indigo-100 text-indigo-800 border border-indigo-200'
+          : 'bg-slate-100 text-slate-600';
+        const isSelected = r.id === selectedRowId;
+        const rowBg = isSelected ? 'bg-brand-50/70' : 'hover:bg-slate-50';
+
+        const bomClass =
+          r.bomStatus === 'IN_BOM' ? 'text-emerald-700 bg-emerald-50 border-emerald-200' :
+          r.bomStatus === 'MISSING_IN_BOM' ? 'text-red-700 bg-red-50 border-red-200' :
+          r.bomStatus === '3DQA_REQ' ? 'text-amber-700 bg-amber-50 border-amber-200' :
+          'text-blue-700 bg-blue-50 border-blue-200';
+
+        const apprClass =
+          r.approvalStatus === 'Approved' ? 'text-emerald-700 bg-emerald-50 border-emerald-200' :
+          r.approvalStatus === 'Rejected' ? 'text-rose-700 bg-rose-50 border-rose-200' :
+          'text-amber-700 bg-amber-50 border-amber-200';
+
+        return `
+          <tr data-id="${escapeHtml(r.id)}" onclick="selectRow('${escapeHtml(r.id)}')" class="${rowBg} transition-colors align-middle">
+            <td class="py-1.5 px-2 text-center text-[11px] text-slate-400 font-medium">${idx + 1}</td>
+            <td class="py-1.5 px-1">
+              <input class="cell-input font-semibold text-slate-900" value="${escapeHtml(r.projectId)}"
+                onchange="updateCell('${r.id}', 'projectId', this.value)" />
+            </td>
+            <td class="py-1.5 px-1">
+              <input class="cell-input text-slate-700 font-medium" value="${escapeHtml(r.snagNo)}"
+                onchange="updateCell('${r.id}', 'snagNo', this.value)" />
+            </td>
+            <td class="py-1.5 px-2 text-center whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${matBadgeClass}">${matCount} ${matCount === 1 ? 'item' : 'items'}</span>
+            </td>
+            <td class="py-1.5 px-1">
+              <input type="date" class="cell-input text-slate-700" value="${escapeHtml(r.dispatchDate)}"
+                onchange="updateCell('${r.id}', 'dispatchDate', this.value)" />
+            </td>
+            <td class="py-1.5 px-1">
+              <input type="date" class="cell-input text-slate-700" value="${escapeHtml(r.raisedDate)}"
+                onchange="updateCell('${r.id}', 'raisedDate', this.value)" />
+            </td>
+            <td class="py-1.5 px-2 text-center whitespace-nowrap">
+              <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${tat.badgeClass}">${tat.label}</span>
+            </td>
+            <td class="py-1.5 px-1">
+              <input class="cell-input font-mono text-[11px]" value="${escapeHtml(r.erpCode)}"
+                onchange="updateCell('${r.id}', 'erpCode', this.value)" />
+            </td>
+            <td class="py-1.5 px-1">
+              <input type="number" min="1" class="cell-input text-right" value="${escapeHtml(r.qty)}"
+                onchange="updateCell('${r.id}', 'qty', Number(this.value))" />
+            </td>
+            <td class="py-1.5 px-1">
+              <input type="number" min="0" class="cell-input text-right font-medium" value="${escapeHtml(r.amount)}"
+                onchange="updateCell('${r.id}', 'amount', Number(this.value))" />
+            </td>
+            <td class="py-1.5 px-1">
+              <select class="cell-input border text-[11px] font-semibold ${bomClass}"
+                onchange="updateCell('${r.id}', 'bomStatus', this.value)">
+                ${BOM_STATUSES.map(opt => `<option value="${opt}" ${r.bomStatus === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-1.5 px-1">
+              <select class="cell-input text-[11px]"
+                onchange="updateCell('${r.id}', 'errorCategory', this.value)">
+                ${ERROR_CATEGORIES.map(opt => `<option value="${opt}" ${r.errorCategory === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-1.5 px-1">
+              <select class="cell-input text-[11px]"
+                onchange="updateCell('${r.id}', 'errorReason', this.value)">
+                ${ERROR_REASONS.map(opt => `<option value="${opt}" ${r.errorReason === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-1.5 px-1">
+              <select class="cell-input border text-[11px] font-semibold ${apprClass}"
+                onchange="updateCell('${r.id}', 'approvalStatus', this.value)">
+                ${APPROVAL_STATUSES.map(opt => `<option value="${opt}" ${r.approvalStatus === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-1.5 px-1">
+              <select class="cell-input text-[11px] ${r.gwgMail === 'No' ? 'text-purple-700 font-semibold' : ''}"
+                onchange="updateCell('${r.id}', 'gwgMail', this.value)">
+                ${YES_NO_NA.map(opt => `<option value="${opt}" ${r.gwgMail === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-1.5 px-1">
+              <select class="cell-input text-[11px] ${r.vendorMail === 'No' ? 'text-amber-700 font-semibold' : ''}"
+                onchange="updateCell('${r.id}', 'vendorMail', this.value)">
+                ${YES_NO_NA.map(opt => `<option value="${opt}" ${r.vendorMail === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-1.5 px-1">
+              <select class="cell-input text-[11px] ${r.pendingStatus !== 'None' ? 'text-rose-700 font-semibold' : ''}"
+                onchange="updateCell('${r.id}', 'pendingStatus', this.value)">
+                ${PENDING_STATUSES.map(opt => `<option value="${opt}" ${r.pendingStatus === opt ? 'selected' : ''}>${opt}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-1.5 px-2 text-center">
+              ${r.docLink
+                ? `<a href="${escapeHtml(r.docLink)}" target="_blank" rel="noopener" class="text-brand-600 hover:underline font-semibold text-[11px]">Open Link</a>`
+                : `<span class="text-slate-300 text-[11px]">—</span>`}
+            </td>
+            <td class="py-1.5 px-1">
+              <input class="cell-input text-slate-700" value="${escapeHtml(r.remarks)}" placeholder="Add remark..."
+                onchange="updateCell('${r.id}', 'remarks', this.value)" />
+            </td>
+            <td class="py-1.5 px-2 text-center whitespace-nowrap">
+              <button type="button" onclick="openGuidedModal('${r.id}')" title="Edit in Guided Form"
+                class="p-1 rounded text-brand-600 hover:bg-brand-50 transition">
+                <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                </svg>
+              </button>
+              <button type="button" onclick="deleteRow('${r.id}')" title="Delete Row"
+                class="p-1 rounded text-rose-500 hover:bg-rose-50 transition">
+                <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function selectRow(id) {
+      selectedRowId = id;
+      const r = rows.find(x => x.id === id);
+      document.getElementById('selected-row-label').textContent = r ? `${r.projectId} / ${r.snagNo}` : 'None';
+      document.querySelectorAll('#tracker-tbody tr').forEach(tr => {
+        if (tr.getAttribute('data-id') === id) tr.classList.add('bg-brand-50/70');
+        else tr.classList.remove('bg-brand-50/70');
+      });
+    }
+
+    function updateCell(id, field, value) {
+      const r = rows.find(x => x.id === id);
+      if (!r) return;
+      r[field] = value;
+      saveToStorage();
+      renderTable();
+      showToast(`Updated ${field} for ${r.snagNo}`);
+    }
+
+    function deleteRow(id) {
+      rows = rows.filter(x => x.id !== id);
+      if (selectedRowId === id) {
+        selectedRowId = null;
+        document.getElementById('selected-row-label').textContent = 'None';
+      }
+      saveToStorage();
+      renderTable();
+      showToast('Row deleted');
+    }
+
+    // =========================================================================
+    // FILTER PILLS
+    // =========================================================================
+    function bindFilterButtons() {
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentFilter = btn.getAttribute('data-filter');
+          document.querySelectorAll('.filter-btn').forEach(b => {
+            b.classList.remove('bg-slate-900', 'text-white');
+            b.classList.add('bg-slate-100', 'text-slate-700');
+          });
+          btn.classList.remove('bg-slate-100', 'text-slate-700');
+          btn.classList.add('bg-slate-900', 'text-white');
+          renderTable();
+        });
+      });
+    }
+
+    // =========================================================================
+    // GUIDED ENTRY MODAL
+    // =========================================================================
+    function openGuidedModal(editId = null) {
+      const modal = document.getElementById('guided-modal');
+      const title = document.getElementById('modal-title');
+      document.getElementById('guided-form').reset();
+
+      if (editId) {
+        const r = rows.find(x => x.id === editId);
+        if (r) {
+          title.textContent = `Update Snag — ${r.projectId} / ${r.snagNo}`;
+          document.getElementById('f-id').value = r.id;
+          document.getElementById('f-projectId').value = r.projectId || '';
+          document.getElementById('f-snagNo').value = r.snagNo || '';
+          document.getElementById('f-dispatchDate').value = r.dispatchDate || '';
+          document.getElementById('f-raisedDate').value = r.raisedDate || '';
+          document.getElementById('f-description').value = r.description || '';
+          document.getElementById('f-erpCode').value = r.erpCode || '';
+          document.getElementById('f-qty').value = r.qty || 1;
+          document.getElementById('f-amount').value = r.amount || 0;
+          document.getElementById('f-bomStatus').value = r.bomStatus || 'IN_BOM';
+          document.getElementById('f-errorCategory').value = r.errorCategory || ERROR_CATEGORIES[0];
+          document.getElementById('f-errorReason').value = r.errorReason || ERROR_REASONS[0];
+          document.getElementById('f-approvalStatus').value = r.approvalStatus || 'Pending';
+          document.getElementById('f-pulseApproved').checked = Boolean(r.pulseApproved);
+          document.getElementById('f-erpApproved').checked = Boolean(r.erpApproved);
+          document.getElementById('f-gwgMail').value = r.gwgMail || 'N/A';
+          document.getElementById('f-vendorMail').value = r.vendorMail || 'N/A';
+          document.getElementById('f-pendingStatus').value = r.pendingStatus || 'None';
+          document.getElementById('f-docLink').value = r.docLink || '';
+          document.getElementById('f-remarks').value = r.remarks || '';
+        }
+      } else {
+        title.textContent = 'Guided Snag Entry (New Snag)';
+        document.getElementById('f-id').value = '';
+        document.getElementById('f-raisedDate').value = daysAgoISO(0);
+        document.getElementById('f-qty').value = 1;
+      }
+
+      updateModalTAT();
+      modal.classList.remove('hidden');
+      setTimeout(() => document.getElementById('f-projectId').focus(), 80);
+    }
+
+    function closeGuidedModal() {
+      document.getElementById('guided-modal').classList.add('hidden');
+      if (isListening && voiceTarget === 'modal') stopVoiceDictation();
+    }
+
+    function updateModalTAT() {
+      const raisedDate = document.getElementById('f-raisedDate').value;
+      const dispatchDate = document.getElementById('f-dispatchDate').value;
+      const approvalStatus = document.getElementById('f-approvalStatus').value;
+      const badge = document.getElementById('modal-tat-badge');
+      const tat = calculateTAT(raisedDate, approvalStatus, dispatchDate);
+      badge.textContent = `TAT: ${tat.label}`;
+      badge.className = `text-xs font-semibold px-2.5 py-0.5 rounded-full ${tat.badgeClass}`;
+    }
+
+    function autoDraftRemarks() {
+      const bom = document.getElementById('f-bomStatus').value;
+      const cat = document.getElementById('f-errorCategory').value;
+      const reason = document.getElementById('f-errorReason').value;
+      const appr = document.getElementById('f-approvalStatus').value;
+      const pending = document.getElementById('f-pendingStatus').value;
+      const gwg = document.getElementById('f-gwgMail').value;
+      const vendor = document.getElementById('f-vendorMail').value;
+      const amount = Number(document.getElementById('f-amount').value || 0);
+
+      let parts = [`BOM: ${bom}. Category: ${cat} (${reason}).`];
+      if (amount > 50000) parts.push('High value (>₹50k) — CEO approval required per SOP.');
+      if (gwg === 'No' || pending === 'WAIT_MAIL_GWG') parts.push('Awaiting GWG approval email from Cost Manager on Outlook.');
+      if (vendor === 'No' || pending === 'WAIT_MAIL_VENDOR') parts.push('Awaiting vendor/carpenter damage email proof on Outlook.');
+      if (pending === 'WAIT_CALL_PM') parts.push('Pending callback from PM/SPM.');
+      if (pending === 'HOLD_3DQA') parts.push('On hold for 3D QC verification.');
+      if (pending === 'WAIT_ERP_BOM') parts.push('Waiting on Ops DE to update ERP BOM.');
+      parts.push(`Status: ${appr}.`);
+      document.getElementById('f-remarks').value = parts.join(' ');
+      showToast('Auto-drafted remarks!');
+    }
+
+    function saveGuidedForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('f-id').value;
+      const payload = {
+        id: id || `row-${Date.now()}`,
+        projectId: document.getElementById('f-projectId').value.trim(),
+        snagNo: document.getElementById('f-snagNo').value.trim(),
+        dispatchDate: document.getElementById('f-dispatchDate').value,
+        raisedDate: document.getElementById('f-raisedDate').value,
+        description: document.getElementById('f-description').value.trim(),
+        erpCode: document.getElementById('f-erpCode').value.trim(),
+        qty: Number(document.getElementById('f-qty').value) || 1,
+        amount: Number(document.getElementById('f-amount').value) || 0,
+        bomStatus: document.getElementById('f-bomStatus').value,
+        errorCategory: document.getElementById('f-errorCategory').value,
+        errorReason: document.getElementById('f-errorReason').value,
+        approvalStatus: document.getElementById('f-approvalStatus').value,
+        pulseApproved: document.getElementById('f-pulseApproved').checked,
+        erpApproved: document.getElementById('f-erpApproved').checked,
+        gwgMail: document.getElementById('f-gwgMail').value,
+        vendorMail: document.getElementById('f-vendorMail').value,
+        pendingStatus: document.getElementById('f-pendingStatus').value,
+        docLink: document.getElementById('f-docLink').value.trim(),
+        remarks: document.getElementById('f-remarks').value.trim()
+      };
+
+      if (id) {
+        const idx = rows.findIndex(x => x.id === id);
+        if (idx >= 0) rows[idx] = payload;
+        showToast(`Updated ${payload.snagNo}`);
+      } else {
+        rows.unshift(payload);
+        selectedRowId = payload.id;
+        showToast(`Added ${payload.snagNo}`);
+      }
+
+      saveToStorage();
+      renderTable();
+      closeGuidedModal();
+    }
+
+    // =========================================================================
+    // SHEETJS EXCEL / CSV IMPORT & BOM MATCHING
+    // =========================================================================
+    function bindDragAndDrop() {
+      const zone = document.getElementById('drop-zone');
+      ['dragenter', 'dragover'].forEach(evt => {
+        zone.addEventListener(evt, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.add('border-brand-500', 'bg-brand-50/40');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        zone.addEventListener(evt, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          zone.classList.remove('border-brand-500', 'bg-brand-50/40');
+        });
+      });
+      zone.addEventListener('drop', e => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file) parsePulseExcelFile(file);
+      });
+    }
+
+    function handleImportExcel(event) {
+      const file = event.target.files?.[0];
+      if (file) parsePulseExcelFile(file);
+      event.target.value = '';
+    }
+
+    function normalizeKey(k) {
+      return String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function pickCol(obj, candidates) {
+      const keys = Object.keys(obj);
+      for (const c of candidates) {
+        const match = keys.find(k => normalizeKey(k) === normalizeKey(c));
+        if (match !== undefined && obj[match] !== '') return obj[match];
+      }
+      return '';
+    }
+
+    function formatExcelDate(val) {
+      if (!val) return '';
+      if (typeof val === 'number') {
+        const utc = Math.floor((val - 25569) * 86400 * 1000);
+        return new Date(utc).toISOString().split('T')[0];
+      }
+      const d = new Date(val);
+      if (!isNaN(d.getTime())) return d.toISOString().split('T')[0];
+      return String(val);
+    }
+
+    function parsePulseExcelFile(file) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+          if (!json.length) {
+            showToast('Excel file appears empty.');
+            return;
+          }
+
+          let added = 0;
+          json.forEach((raw, i) => {
+            const projectId = String(pickCol(raw, ['Project ID', 'ProjectID', 'Project']) || '').trim();
+            const snagNo = String(pickCol(raw, ['Snag No', 'Snag No.', 'Snag Number', 'SnagID', 'Snag']) || '').trim();
+            if (!projectId && !snagNo) return;
+
+            rows.unshift({
+              id: `imp-${Date.now()}-${i}`,
+              projectId,
+              snagNo: snagNo || `SNG-${i + 1}`,
+              raisedDate: formatExcelDate(pickCol(raw, ['Snag Raised Date', 'Raised Date', 'Date'])) || daysAgoISO(0),
+              dispatchDate: formatExcelDate(pickCol(raw, ['Section Dispatch Date', 'Dispatch Date'])),
+              description: String(pickCol(raw, ['Description', 'Item', 'Snag Description']) || ''),
+              erpCode: String(pickCol(raw, ['ERP Code', 'Item Code', 'ERPCode']) || ''),
+              qty: Number(pickCol(raw, ['Qty', 'Quantity']) || 1),
+              amount: Number(pickCol(raw, ['Amount', 'Amount (₹)', 'Cost', 'Value']) || 0),
+              bomStatus: String(pickCol(raw, ['BOM Status', 'BOM']) || 'IN_BOM'),
+              errorCategory: String(pickCol(raw, ['Error Category', 'Category']) || ERROR_CATEGORIES[0]),
+              errorReason: String(pickCol(raw, ['Error Reason', 'Reason']) || ERROR_REASONS[0]),
+              approvalStatus: String(pickCol(raw, ['Approval Status', 'Approved/Rejected', 'Approval']) || 'Pending'),
+              pulseApproved: false,
+              erpApproved: false,
+              gwgMail: String(pickCol(raw, ['GWG Mail', 'GWG Mail Received']) || 'N/A'),
+              vendorMail: String(pickCol(raw, ['Vendor Mail', 'Vendor Mail Received']) || 'N/A'),
+              pendingStatus: String(pickCol(raw, ['Pending Status', 'Pending']) || 'None'),
+              docLink: String(pickCol(raw, ['Doc Link', 'Link']) || ''),
+              remarks: String(pickCol(raw, ['Remarks', 'Remark', 'Notes']) || '')
+            });
+            added++;
+          });
+
+          saveToStorage();
+          renderTable();
+          showToast(`Imported ${added} snag rows from ${file.name}`);
+        } catch (err) {
+          console.error(err);
+          showToast('Error reading Excel file. Check format.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Secondary BOM Export Auto-Matcher
+    function handleImportBOM(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const sheet = wb.Sheets[wb.SheetNames[0]];
+          const json = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+          const bomSet = new Set();
+          json.forEach(raw => {
+            const p = String(pickCol(raw, ['Project ID', 'ProjectID', 'Project']) || '').trim().toUpperCase();
+            const c = String(pickCol(raw, ['ERP Code', 'Item Code', 'ERPCode', 'Code']) || '').trim().toUpperCase();
+            if (p && c) bomSet.add(`${p}__${c}`);
+          });
+
+          let inCount = 0;
+          let missCount = 0;
+          rows.forEach(r => {
+            if (!r.projectId || !r.erpCode) return;
+            const key = `${r.projectId.trim().toUpperCase()}__${r.erpCode.trim().toUpperCase()}`;
+            if (bomSet.has(key)) {
+              r.bomStatus = 'IN_BOM';
+              inCount++;
+            } else {
+              r.bomStatus = 'MISSING_IN_BOM';
+              missCount++;
+            }
+          });
+
+          saveToStorage();
+          renderTable();
+          showToast(`BOM check complete: ${inCount} IN_BOM, ${missCount} MISSING_IN_BOM`);
+        } catch (err) {
+          console.error(err);
+          showToast('Failed to read BOM export file.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = '';
+    }
+
+    // =========================================================================
+    // EXPORT TO EXCEL (SheetJS)
+    // =========================================================================
+    function exportToExcel() {
+      if (!rows.length) {
+        showToast('No rows to export.');
+        return;
+      }
+      const exportData = rows.map(r => {
+        const tat = calculateTAT(r.raisedDate, r.approvalStatus, r.dispatchDate);
+        const snagCounts = getSnagMaterialCounts();
+        const countKey = `${(r.projectId || '').trim().toUpperCase()}__${(r.snagNo || '').trim().toUpperCase()}`;
+        return {
+          'Project ID': r.projectId,
+          'Snag No.': r.snagNo,
+          'Materials in Snag': snagCounts[countKey] || 1,
+          'Section Dispatch Date': r.dispatchDate,
+          'Snag Raised Date': r.raisedDate,
+          'TAT Status': tat.label,
+          'Description': r.description,
+          'ERP Code': r.erpCode,
+          'Qty': r.qty,
+          'Amount (₹)': r.amount,
+          'BOM Status': r.bomStatus,
+          'Error Category': r.errorCategory,
+          'Error Reason': r.errorReason,
+          'Approval Status': r.approvalStatus,
+          'GWG Mail Received': r.gwgMail,
+          'Vendor Mail Received': r.vendorMail,
+          'Pending Status': r.pendingStatus,
+          'Doc Link': r.docLink,
+          'Remarks': r.remarks
+        };
+      });
+
+      const ws = XLSX.utils.json_to_sheet(exportData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Bonito Snags');
+      XLSX.writeFile(wb, 'Bonito_Snag_Tracker_Export.xlsx');
+      showToast('Exported Bonito_Snag_Tracker_Export.xlsx');
+    }
+
+    // =========================================================================
+    // WEB SPEECH API (VOICE-TO-TEXT DICTATION)
+    // =========================================================================
+    function toggleVoiceDictation(target) {
+      if (isListening) {
+        stopVoiceDictation();
+        return;
+      }
+
+      if (target === 'toolbar' && !selectedRowId) {
+        showToast('Select a row in the table first to dictate into its Remarks.');
+        return;
+      }
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showToast('Voice-to-Text is not supported in this browser. Try Chrome or Edge.');
+        return;
+      }
+
+      voiceTarget = target;
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-IN';
+      recognition.interimResults = true;
+      recognition.continuous = true;
+
+      recognition.onstart = () => {
+        isListening = true;
+        document.getElementById('voice-banner').classList.remove('hidden');
+        document.getElementById('voice-live-text').textContent = 'Speak now...';
+        if (target === 'toolbar') {
+          document.getElementById('btn-voice-toolbar').classList.add('mic-recording');
+          document.getElementById('mic-toolbar-label').textContent = 'Listening...';
+        } else {
+          document.getElementById('btn-voice-modal').classList.add('mic-recording');
+          document.getElementById('mic-modal-label').textContent = 'Listening...';
+        }
+      };
+
+      recognition.onresult = event => {
+        let interim = '';
+        let finalChunk = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalChunk += transcript + ' ';
+          else interim += transcript;
+        }
+        document.getElementById('voice-live-text').textContent = (finalChunk + interim).trim() || 'Listening...';
+
+        if (finalChunk.trim()) {
+          if (voiceTarget === 'modal') {
+            const box = document.getElementById('f-remarks');
+            box.value = (box.value ? box.value + ' ' : '') + finalChunk.trim();
+          } else if (voiceTarget === 'toolbar' && selectedRowId) {
+            const row = rows.find(x => x.id === selectedRowId);
+            if (row) {
+              row.remarks = (row.remarks ? row.remarks + ' ' : '') + finalChunk.trim();
+              saveToStorage();
+              renderTable();
+            }
+          }
+        }
+      };
+
+      recognition.onerror = e => {
+        console.warn('Speech error:', e.error);
+        stopVoiceDictation();
+      };
+
+      recognition.onend = () => {
+        stopVoiceDictation();
+      };
+
+      recognition.start();
+    }
+
+    function stopVoiceDictation() {
+      isListening = false;
+      if (recognition) {
+        try { recognition.stop(); } catch (_) {}
+        recognition = null;
+      }
+      document.getElementById('voice-banner').classList.add('hidden');
+      document.getElementById('btn-voice-toolbar').classList.remove('mic-recording');
+      document.getElementById('mic-toolbar-label').textContent = 'Dictate Remarks';
+      const modalBtn = document.getElementById('btn-voice-modal');
+      if (modalBtn) {
+        modalBtn.classList.remove('mic-recording');
+        document.getElementById('mic-modal-label').textContent = 'Voice-to-Text';
+      }
+    }
+
+    // =========================================================================
+    // RESET SAMPLE DATA MODAL & UTILITIES
+    // =========================================================================
+    function confirmResetSampleData() {
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    function executeResetSampleData() {
+      rows = getSampleData();
+      selectedRowId = null;
+      document.getElementById('selected-row-label').textContent = 'None';
+      saveToStorage();
+      renderTable();
+      closeConfirmModal();
+      showToast('Loaded 5 realistic Bonito sample snag rows.');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
